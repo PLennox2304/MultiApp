@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0a0a14">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NEXUS">
+<link rel="manifest" href="manifest.json">
+<title>NEXUS — KI Multi-App</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --acc:#6c63ff;--acc2:#ff4d9d;--acc3:#00d4aa;--acc4:#ffb347;
+  --bg0:#0a0a14;--bg1:#111122;--bg2:#181830;--bg3:#1e1e3a;
+  --tc:#a0a0c0;--ts:#6b6b8a;--tx:#e0e0ff;
+  --brd:rgba(108,99,255,0.22);--brd2:rgba(255,255,255,0.07);
+  --rad:14px;
+}
+html,body{height:100%;overflow:hidden;background:var(--bg0);font-family:'Space Grotesk',sans-serif;color:var(--tx);}
+
+/* ── LAYOUT ── */
+#root{display:flex;flex-direction:column;height:100dvh;height:100vh;}
+
+/* ── TOP BAR ── */
+.topbar{
+  background:rgba(10,10,20,0.97);
+  border-bottom:1px solid var(--brd2);
+  padding:10px 14px;
+  display:flex;align-items:center;justify-content:space-between;
+  flex-shrink:0;
+  backdrop-filter:blur(12px);
+  position:sticky;top:0;z-index:100;
+}
+.logo{display:flex;align-items:center;gap:8px;}
+.logo-icon{width:32px;height:32px;background:linear-gradient(135deg,var(--acc),var(--acc2));border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;}
+.logo-name{font-size:17px;font-weight:700;background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:2px;}
+.topbar-right{display:flex;align-items:center;gap:8px;}
+
+/* ── AI STATUS PILL ── */
+.ai-status{
+  display:flex;align-items:center;gap:6px;
+  padding:6px 12px;border-radius:20px;
+  font-size:12px;font-weight:600;
+  border:1px solid;
+  transition:all .3s;cursor:default;
+  user-select:none;
+}
+.ai-status.on{background:rgba(0,212,170,0.1);border-color:rgba(0,212,170,0.3);color:var(--acc3);}
+.ai-status.off{background:rgba(255,77,157,0.1);border-color:rgba(255,77,157,0.3);color:var(--acc2);}
+.status-dot{width:7px;height:7px;border-radius:50%;}
+.ai-status.on .status-dot{background:var(--acc3);box-shadow:0 0 7px var(--acc3);animation:pulse 2s infinite;}
+.ai-status.off .status-dot{background:var(--acc2);}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* STOP / START BUTTONS */
+.stop-btn,.start-btn{
+  padding:7px 14px;border-radius:20px;border:none;
+  font-size:12px;font-weight:700;cursor:pointer;
+  font-family:inherit;transition:all .2s;
+  display:flex;align-items:center;gap:5px;
+}
+.stop-btn{background:rgba(255,77,157,0.2);color:var(--acc2);border:1px solid rgba(255,77,157,0.4);}
+.stop-btn:active{background:rgba(255,77,157,0.4);transform:scale(0.96);}
+.start-btn{background:rgba(0,212,170,0.2);color:var(--acc3);border:1px solid rgba(0,212,170,0.4);}
+.start-btn:active{background:rgba(0,212,170,0.4);transform:scale(0.96);}
+
+/* ── MAIN SCROLL AREA ── */
+.main{flex:1;overflow-y:auto;overflow-x:hidden;scroll-behavior:smooth;}
+.main::-webkit-scrollbar{display:none;}
+
+/* ── BOTTOM NAV ── */
+.bottomnav{
+  background:rgba(10,10,20,0.97);
+  border-top:1px solid var(--brd2);
+  display:grid;grid-template-columns:repeat(5,1fr);
+  flex-shrink:0;
+  padding-bottom:env(safe-area-inset-bottom);
+  backdrop-filter:blur(12px);
+}
+.nav-btn{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:10px 4px 8px;gap:3px;
+  cursor:pointer;transition:all .2s;
+  font-size:10px;font-weight:600;color:var(--ts);
+  border:none;background:transparent;font-family:inherit;
+}
+.nav-btn .ico{font-size:20px;line-height:1;}
+.nav-btn.active{color:var(--acc);}
+.nav-btn:active{transform:scale(0.9);}
+
+/* ── PAGES ── */
+.page{display:none;padding:16px 14px 24px;animation:fadeIn .2s ease;}
+.page.active{display:block;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ── CARDS ── */
+.card{background:var(--bg2);border:1px solid var(--brd2);border-radius:var(--rad);padding:14px;margin-bottom:12px;}
+.card-title{font-size:12px;font-weight:600;color:var(--tc);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px;}
+
+/* ── STATS ── */
+.stats-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+.stat{background:var(--bg2);border:1px solid var(--brd2);border-radius:12px;padding:13px;}
+.stat-icon{font-size:18px;margin-bottom:4px;}
+.stat-val{font-size:20px;font-weight:700;}
+.stat-lbl{font-size:10px;color:var(--ts);margin-top:2px;}
+.stat-chg{font-size:10px;color:var(--acc3);margin-top:3px;}
+
+/* ── BUTTONS ── */
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;padding:11px 16px;border-radius:10px;border:none;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .2s;width:100%;}
+.btn:active{transform:scale(0.97);}
+.btn-primary{background:var(--acc);color:#fff;}
+.btn-primary:active{background:#7c73ff;}
+.btn-secondary{background:var(--bg3);color:var(--tc);border:1px solid var(--brd2);margin-top:8px;}
+.btn-secondary:active{border-color:var(--brd);}
+.btn-stop{background:rgba(255,77,157,0.15);color:var(--acc2);border:1px solid rgba(255,77,157,0.3);}
+.btn-go{background:rgba(0,212,170,0.15);color:var(--acc3);border:1px solid rgba(0,212,170,0.3);}
+.btn-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;}
+
+/* ── AI BLOCKED OVERLAY ── */
+#ai-blocked{
+  position:fixed;inset:0;
+  background:rgba(5,5,15,0.92);
+  backdrop-filter:blur(16px);
+  z-index:999;
+  display:none;flex-direction:column;align-items:center;justify-content:center;gap:20px;
+  padding:30px;
+}
+#ai-blocked.show{display:flex;}
+.blocked-icon{font-size:64px;}
+.blocked-title{font-size:22px;font-weight:700;color:var(--acc2);text-align:center;}
+.blocked-sub{font-size:14px;color:var(--ts);text-align:center;line-height:1.6;}
+
+/* ── AI CHAT ── */
+.ai-wrap{display:flex;flex-direction:column;height:calc(100dvh - 120px);height:calc(100vh - 120px);}
+.ai-msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;}
+.ai-msgs::-webkit-scrollbar{display:none;}
+.msg{display:flex;gap:8px;max-width:88%;}
+.msg.user{align-self:flex-end;flex-direction:row-reverse;}
+.msg.ai{align-self:flex-start;}
+.msg-av{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;}
+.msg.ai .msg-av{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;}
+.msg.user .msg-av{background:var(--bg3);color:var(--tc);}
+.msg-bbl{padding:10px 13px;border-radius:12px;font-size:13px;line-height:1.55;}
+.msg.ai .msg-bbl{background:var(--bg3);border:1px solid var(--brd2);}
+.msg.user .msg-bbl{background:rgba(108,99,255,0.2);border:1px solid var(--brd);}
+.dots span{animation:blink 1.4s infinite;font-size:18px;}
+.dots span:nth-child(2){animation-delay:.2s}
+.dots span:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:0}40%{opacity:1}}
+
+/* QUICK COMMANDS */
+.qcmds{padding:0 14px 8px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;}
+.qcmds::-webkit-scrollbar{display:none;}
+.qcmd{flex-shrink:0;font-size:11px;padding:6px 11px;background:var(--bg3);border:1px solid var(--brd2);border-radius:20px;color:var(--tc);cursor:pointer;white-space:nowrap;font-family:inherit;transition:all .15s;}
+.qcmd:active{border-color:var(--brd);color:var(--tx);background:var(--bg2);}
+
+/* INPUT */
+.ai-input-bar{padding:10px 14px 12px;border-top:1px solid var(--brd2);display:flex;gap:8px;align-items:flex-end;background:var(--bg1);}
+.ai-input{flex:1;background:var(--bg3);border:1px solid var(--brd2);border-radius:10px;padding:10px 13px;color:var(--tx);font-size:14px;font-family:inherit;resize:none;min-height:42px;max-height:110px;outline:none;}
+.ai-input:focus{border-color:var(--brd);}
+.ai-input::placeholder{color:var(--ts);}
+.send-btn{width:42px;height:42px;background:var(--acc);border:none;border-radius:10px;color:#fff;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s;}
+.send-btn:active{background:#7c73ff;transform:scale(0.94);}
+.send-btn:disabled{background:var(--bg3);cursor:not-allowed;}
+
+/* ── TASKS ── */
+.task-item{background:var(--bg2);border:1px solid var(--brd2);border-radius:10px;padding:11px 13px;margin-bottom:8px;display:flex;align-items:center;gap:10px;}
+.tsrc{font-size:9px;font-weight:700;padding:3px 7px;border-radius:20px;min-width:52px;text-align:center;}
+.tsrc.gmail{background:rgba(234,67,53,.15);color:#ea4335;}
+.tsrc.discord{background:rgba(88,101,242,.15);color:#5865f2;}
+.tsrc.tiktok{background:rgba(255,0,80,.15);color:#ff0050;}
+.tpri{font-size:9px;font-weight:700;padding:3px 7px;border-radius:20px;margin-left:auto;}
+.tpri.high{background:rgba(255,77,157,.15);color:var(--acc2);}
+.tpri.med{background:rgba(255,179,71,.15);color:var(--acc4);}
+.tpri.low{background:rgba(0,212,170,.15);color:var(--acc3);}
+
+/* ── TRENDS ── */
+.trend-item{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--brd2);}
+.trend-item:last-child{border-bottom:none;}
+.tnum{font-size:10px;color:var(--ts);min-width:16px;}
+.ttag{color:#69d2e7;font-weight:600;font-size:13px;flex:1;}
+.tcnt{font-size:11px;color:var(--ts);}
+
+/* ── VIDEO IDEAS ── */
+.idea{background:var(--bg3);border:1px solid var(--brd);border-radius:10px;padding:11px 13px;margin-bottom:9px;}
+.idea-title{font-weight:600;font-size:13px;margin-bottom:4px;}
+.idea-meta{font-size:11px;color:var(--ts);}
+
+/* ── API KEY INPUT ── */
+.api-setup{background:var(--bg2);border:1px solid var(--brd);border-radius:14px;padding:18px;margin-bottom:14px;}
+.api-setup h3{font-size:15px;font-weight:700;margin-bottom:6px;}
+.api-setup p{font-size:12px;color:var(--tc);line-height:1.6;margin-bottom:12px;}
+.api-input{width:100%;background:var(--bg3);border:1px solid var(--brd2);border-radius:8px;padding:10px 12px;color:var(--tx);font-size:13px;font-family:'Space Grotesk',sans-serif;outline:none;margin-bottom:8px;}
+.api-input:focus{border-color:var(--brd);}
+.api-link{color:var(--acc);font-size:12px;text-decoration:none;}
+
+/* ── INSTALL BANNER ── */
+.install-banner{background:linear-gradient(135deg,rgba(108,99,255,.12),rgba(255,77,157,.08));border:1px solid rgba(108,99,255,.25);border-radius:12px;padding:14px;margin-bottom:14px;display:flex;align-items:center;gap:12px;}
+.install-txt{flex:1;font-size:12px;color:var(--tc);line-height:1.5;}
+.install-txt strong{color:var(--tx);}
+
+/* GROQ badge */
+.groq-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;background:rgba(0,212,170,.12);border:1px solid rgba(0,212,170,.25);border-radius:20px;font-size:10px;font-weight:600;color:var(--acc3);margin-bottom:10px;}
+
+/* SECTION SEP */
+.sep{height:1px;background:var(--brd2);margin:14px 0;}
+
+/* COPY BTN */
+.copy-btn{font-size:11px;padding:4px 10px;background:var(--bg3);border:1px solid var(--brd2);border-radius:6px;color:var(--tc);cursor:pointer;font-family:inherit;}
+.copy-btn:active{color:var(--acc3);border-color:var(--acc3);}
+</style>
+</head>
+<body>
+<div id="root">
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="logo">
+      <div class="logo-icon">⚡</div>
+      <span class="logo-name">NEXUS</span>
+    </div>
+    <div class="topbar-right">
+      <div class="ai-status on" id="ai-status-pill">
+        <span class="status-dot"></span>
+        <span id="ai-status-txt">KI AN</span>
+      </div>
+      <button class="stop-btn" id="main-stop-btn" onclick="stopAI()">⏹ STOPP</button>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div class="main" id="main-scroll">
+
+    <!-- PAGE: DASHBOARD -->
+    <div class="page active" id="page-home">
+      <div class="groq-badge">⚡ Groq KI — Kostenlos &amp; Blitzschnell</div>
+
+      <!-- Install Banner -->
+      <div class="install-banner" id="install-banner" style="display:none">
+        <span style="font-size:24px">📲</span>
+        <div class="install-txt"><strong>App installieren</strong> — Tippe hier um NEXUS auf deinem S22 zu installieren!</div>
+        <button class="btn btn-primary" style="width:auto;padding:8px 14px;font-size:12px" onclick="installApp()">Installieren</button>
+      </div>
+
+      <!-- Setup Card -->
+      <div class="api-setup" id="setup-card">
+        <h3>🔑 Groq API-Key eingeben</h3>
+        <p>Groq ist <strong>100% kostenlos</strong> und ultraschnell. Hol dir deinen kostenlosen Key auf <a class="api-link" href="https://console.groq.com" target="_blank">console.groq.com</a> (keine Kreditkarte nötig!) und füge ihn hier ein:</p>
+        <input class="api-input" id="groq-key-input" type="password" placeholder="gsk_xxxxxxxxxxxxxxxxxxxx" />
+        <button class="btn btn-primary" onclick="saveKey()">✓ Key speichern &amp; KI starten</button>
+        <p style="margin-top:8px;font-size:11px;color:var(--ts)">Der Key wird nur lokal auf deinem Gerät gespeichert. Niemand außer du hat Zugriff.</p>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat"><div class="stat-icon" style="color:#ff0050">♪</div><div class="stat-val">847K</div><div class="stat-lbl">TikTok Follower</div><div class="stat-chg">↑ +2.4%</div></div>
+        <div class="stat"><div class="stat-icon" style="color:#5865f2">◆</div><div class="stat-val">12</div><div class="stat-lbl">Discord Msgs</div><div class="stat-chg">↑ 3 neue</div></div>
+        <div class="stat"><div class="stat-icon" style="color:#ea4335">✉</div><div class="stat-val">7</div><div class="stat-lbl">Ungelesene Emails</div></div>
+        <div class="stat"><div class="stat-icon" style="color:var(--acc)">✦</div><div class="stat-val">4.2M</div><div class="stat-lbl">Views (7T)</div><div class="stat-chg">↑ Trending!</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">⚡ Schnell-Aktionen</div>
+        <button class="btn btn-primary" onclick="quickAI('Erstelle 3 virale TikTok Video-Ideen basierend auf den aktuellen Trends 2025. Mit Titel, Beschreibung, Hashtags und Script.')">✦ TikTok Ideen generieren</button>
+        <button class="btn btn-secondary" onclick="quickAI('Priorisiere alle meine Aufgaben aus Gmail und Discord. Erstelle eine optimierte To-Do-Liste für heute mit Zeitplan.')">☑ Aufgaben priorisieren</button>
+        <button class="btn btn-secondary" onclick="quickAI('Analysiere meine TikTok Performance und gib mir einen 7-Tage Content-Plan mit genauen Posting-Zeiten, Hashtags und Video-Ideen.')">📊 Content-Plan erstellen</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔥 Top Trends gerade</div>
+        <div class="trend-item"><span class="tnum">1</span><span class="ttag">#BeachVibes2025</span><span class="tcnt">8.2M</span></div>
+        <div class="trend-item"><span class="tnum">2</span><span class="ttag">#AIChallenge</span><span class="tcnt">5.1M</span></div>
+        <div class="trend-item"><span class="tnum">3</span><span class="ttag">#SummerDance</span><span class="tcnt">3.8M</span></div>
+        <div class="trend-item"><span class="tnum">4</span><span class="ttag">#LifeHacks</span><span class="tcnt">2.1M</span></div>
+        <div class="trend-item"><span class="tnum">5</span><span class="ttag">#FoodTok</span><span class="tcnt">1.8M</span></div>
+        <button class="btn btn-secondary" onclick="quickAI('Erkläre mir die Top 5 TikTok Trends gerade und wie ich sie als Content Creator optimal nutzen kann. Gib mir konkrete Video-Ideen für jeden Trend.')">✦ KI analysiert alle Trends</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">💡 Video-Ideen aus Emails</div>
+        <div class="idea"><div class="idea-title">💡 "5 Hacks vom Brand-Deal"</div><div class="idea-meta">Email → #LifeHacks · ~500K Views</div></div>
+        <div class="idea"><div class="idea-title">💡 "#AIChallenge mit echter KI"</div><div class="idea-meta">Trend #2 · ~1.2M Views</div></div>
+        <button class="btn btn-secondary" onclick="goPage('ideas')">Alle Ideen sehen →</button>
+      </div>
+    </div>
+
+    <!-- PAGE: KI CHAT -->
+    <div class="page" id="page-ai">
+      <div class="ai-wrap">
+        <div class="ai-msgs" id="ai-msgs">
+          <div class="msg ai">
+            <div class="msg-av">✦</div>
+            <div class="msg-bbl">Hey! Ich bin <strong>NEXUS AI</strong> — powered by Groq (kostenlos &amp; ultraschnell)!<br><br>Ich kann für dich:<br>📧 Emails komplett ausformulieren<br>♪ TikTok-Ideen, Hashtags, Scripts erstellen<br>◆ Discord-Nachrichten schreiben<br>📋 Aufgaben priorisieren<br>🎯 Content-Pläne erstellen<br>🌐 Infos &amp; Tipps zu allem<br><br>Sag mir was du brauchst! 🚀</div>
+          </div>
+        </div>
+
+        <div class="qcmds" id="qcmds-bar">
+          <button class="qcmd" onclick="fillAI('Schreibe eine vollständige Email an einen Brand für eine Kooperationsanfrage. Betreff, Anrede, professioneller Text, Gruß.')">📧 Email schreiben</button>
+          <button class="qcmd" onclick="fillAI('Folge BonezMC auf TikTok — erkläre mir Schritt für Schritt wie ich das mache und erstelle einen Text den ich in seinen Kommentaren posten kann')">♪ BonezMC folgen</button>
+          <button class="qcmd" onclick="fillAI('Ändere mein Discord Profilbild zu einer coolen Katze. Erkläre mir Schritt für Schritt wie ich das auf meinem Samsung Galaxy S22 mache und empfehle mir die beste Katzenbild-Quelle.')">🐱 Discord Profilbild</button>
+          <button class="qcmd" onclick="fillAI('Erstelle einen viralen TikTok-Video-Script für den Trend #AIChallenge. Mit Hook, Hauptteil, Call-to-Action und perfekten Hashtags.')">🎬 TikTok Script</button>
+          <button class="qcmd" onclick="fillAI('Wie lade ich ein Video auf TikTok hoch? Erkläre mir den kompletten Prozess Schritt für Schritt auf meinem Samsung S22 mit den besten Einstellungen für maximale Reichweite.')">⬆ Video hochladen</button>
+          <button class="qcmd" onclick="fillAI('Schreibe mir eine Discord Nachricht an meinen Freund Max: Hey! Wollen wir morgen um 18 Uhr zusammen zocken? Bring auch deine anderen Friends mit!')">◆ Discord Nachricht</button>
+          <button class="qcmd" onclick="fillAI('Erstelle mir einen kompletten 7-Tage TikTok Content-Plan mit Video-Ideen, Posting-Zeiten, Hashtags und Tipps für maximale Reichweite.')">📅 Content-Plan</button>
+          <button class="qcmd" onclick="fillAI('Wie bekomme ich schnell mehr TikTok Follower und Views im Jahr 2025? Gib mir die besten aktuellen Strategien mit konkreten Schritten.')">📈 Mehr Follower</button>
+        </div>
+
+        <div class="ai-input-bar">
+          <textarea class="ai-input" id="ai-input" placeholder="Hey, schreibe eine Email an... / Erstelle TikTok Script... / Wie folge ich auf TikTok..." rows="1" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+          <button class="send-btn" id="send-btn" onclick="sendMsg()">➤</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE: TIKTOK -->
+    <div class="page" id="page-tiktok">
+      <div class="stats-row">
+        <div class="stat"><div class="stat-icon">👥</div><div class="stat-val" style="color:#ff0050">847K</div><div class="stat-lbl">Follower</div><div class="stat-chg">↑ +2.4%</div></div>
+        <div class="stat"><div class="stat-icon">▶️</div><div class="stat-val" style="color:#ff0050">4.2M</div><div class="stat-lbl">Views 7 Tage</div></div>
+        <div class="stat"><div class="stat-icon">❤️</div><div class="stat-val" style="color:#ff0050">128K</div><div class="stat-lbl">Likes</div></div>
+        <div class="stat"><div class="stat-icon">📊</div><div class="stat-val" style="color:var(--acc3)">8.4%</div><div class="stat-lbl">Engagement</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">♪ TikTok KI-Aktionen</div>
+        <button class="btn btn-primary" onclick="quickAI('Erkläre mir Schritt für Schritt wie ich auf TikTok BonezMC folge und anderen bekannten Creators. Gib mir auch eine Liste von 10 empfehlenswerten deutschen TikTok Creators.')">Jemandem auf TikTok folgen</button>
+        <button class="btn btn-secondary" onclick="quickAI('Wie lade ich ein Video auf TikTok hoch? Erkläre mir den kompletten Prozess auf Samsung Galaxy S22: beste Videoeinstellungen, optimale Länge, Beschreibung, Hashtags, Posting-Zeit.')">⬆ Video hochladen — Anleitung</button>
+        <button class="btn btn-secondary" onclick="quickAI('Erstelle 5 komplette TikTok Video-Scripts für virale Videos in 2025. Jeder Script mit: Hook (erste 3 Sek), Hauptinhalt, Call-to-Action, Hashtags, Musik-Empfehlung.')">🎬 Virale Scripts erstellen</button>
+        <button class="btn btn-secondary" onclick="quickAI('Analysiere mein TikTok-Profil mit 847K Follower, 8.4% Engagement und 4.2M Views in 7 Tagen. Gib mir konkrete Tipps wie ich 1M Follower erreiche und meine Views verdopple.')">📊 Account analysieren</button>
+        <button class="btn btn-secondary" onclick="quickAI('Wie ändere ich mein TikTok Profilbild auf dem Samsung Galaxy S22? Schritt-für-Schritt Anleitung mit Tipps für das perfekte Profilbild.')">🖼 Profilbild ändern — Anleitung</button>
+        <button class="btn btn-secondary" onclick="quickAI('Erstelle die perfekte TikTok Profilbeschreibung für einen deutschen Content Creator mit 847K Followern. Kreativ, mit Emojis und einem Call-to-Action.')">✏️ Bio schreiben</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔥 Trending Hashtags</div>
+        <div class="trend-item"><span class="tnum">1</span><span class="ttag">#BeachVibes2025</span><span class="tcnt">8.2M</span></div>
+        <div class="trend-item"><span class="tnum">2</span><span class="ttag">#AIChallenge</span><span class="tcnt">5.1M</span></div>
+        <div class="trend-item"><span class="tnum">3</span><span class="ttag">#SummerDance</span><span class="tcnt">3.8M</span></div>
+        <div class="trend-item"><span class="tnum">4</span><span class="ttag">#LifeHacks</span><span class="tcnt">2.1M</span></div>
+        <div class="trend-item"><span class="tnum">5</span><span class="ttag">#FoodTok</span><span class="tcnt">1.8M</span></div>
+      </div>
+    </div>
+
+    <!-- PAGE: DISCORD & GMAIL -->
+    <div class="page" id="page-social">
+      <div class="card">
+        <div class="card-title">◆ Discord KI-Aktionen</div>
+        <button class="btn btn-primary" onclick="quickAI('Schreibe mir eine vollständige Discord Nachricht an meinen Freund. Ich sage dir gleich wen — frag mich erst: An wen soll ich schreiben und was soll die Nachricht sagen?')">◆ Nachricht schreiben</button>
+        <button class="btn btn-secondary" onclick="quickAI('Erkläre mir Schritt für Schritt wie ich mein Discord Profilbild auf dem Samsung Galaxy S22 ändere. Empfehle mir auch die besten kostenlosen Webseiten um ein cooles Profilbild zu finden (Katze, Anime, Gaming etc).')">🖼 Profilbild ändern — Anleitung</button>
+        <button class="btn btn-secondary" onclick="quickAI('Erkläre mir Schritt für Schritt wie ich auf Discord meinen Nutzernamen ändere, meinen Status setze und meinen Server anpasse. Alles auf Samsung Galaxy S22.')">⚙️ Profil anpassen</button>
+        <button class="btn btn-secondary" onclick="quickAI('Erstelle eine Ankündigung für meinen Discord Server dass ich heute Abend live auf TikTok gehe. Kreativ, mit Emojis, motivierend.')">📢 Server-Ankündigung</button>
+      </div>
+
+      <div class="sep"></div>
+
+      <div class="card">
+        <div class="card-title">✉ Gmail KI-Aktionen</div>
+        <button class="btn btn-primary" onclick="quickAI('Schreibe mir eine professionelle Email für eine TikTok Kooperationsanfrage an eine Brand. Frag mich zuerst: An welche Brand und was ist dein Angebot?')">✉ Kooperations-Email</button>
+        <button class="btn btn-secondary" onclick="quickAI('Schreibe eine höfliche aber bestimmte Antwort-Email auf eine Brand-Deal Anfrage. Mit Preisverhandlung, meinen Konditionen und einem professionellen Ton.')">💰 Brand-Deal verhandeln</button>
+        <button class="btn btn-secondary" onclick="quickAI('Erstelle eine Email-Vorlage für die Zusammenarbeit mit anderen Content Creatorn. Für Collabs, gemeinsame Videos und Cross-Promotion.')">🤝 Collab anfragen</button>
+        <button class="btn btn-secondary" onclick="quickAI('Ich habe viele Emails erhalten. Hilf mir dabei: Erkläre mir wie ich Gmail effizient verwalte, wichtige Emails priorisiere und automatische Antworten einrichte.')">📋 Emails organisieren</button>
+      </div>
+    </div>
+
+    <!-- PAGE: IDEAS & TASKS -->
+    <div class="page" id="page-ideas">
+      <div class="card">
+        <div class="card-title">💡 Video-Ideen</div>
+        <div class="idea"><div class="idea-title">💡 "5 Hacks vom Brand-Deal gelernt"</div><div class="idea-meta">#LifeHacks · ~500K Views · 94% Match</div></div>
+        <div class="idea"><div class="idea-title">💡 "#AIChallenge mit echter KI gemacht"</div><div class="idea-meta">#AIChallenge · ~1.2M Views · 98% Match</div></div>
+        <div class="idea"><div class="idea-title">💡 "Mein Creator-Tag in 60 Sekunden"</div><div class="idea-meta">#MorningRoutine · ~400K Views</div></div>
+        <div class="idea"><div class="idea-title">💡 "Beach Vlog als Creator"</div><div class="idea-meta">#BeachVibes2025 · ~800K Views</div></div>
+        <button class="btn btn-primary" onclick="quickAI('Generiere 8 neue virale TikTok Video-Ideen für 2025. Für jeden Vorschlag: Titel, Hook (erste 3 Sekunden), Beschreibung, 5 Hashtags, geschätzte Views und Umsetzungstipps.')">✦ Neue Ideen generieren</button>
+        <button class="btn btn-secondary" onclick="quickAI('Erstelle einen kompletten 30-Tage Content-Kalender für TikTok. Mit Video-Ideen, Posting-Zeiten, Hashtag-Strategie und Tipps für maximales Wachstum.')">📅 30-Tage Kalender</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">☑ Aufgaben heute</div>
+        <div class="task-item"><span class="tsrc gmail">Gmail</span><span style="font-size:12px;flex:1">Nike Brand-Deal beantworten</span><span class="tpri high">Hoch</span></div>
+        <div class="task-item"><span class="tsrc tiktok">TikTok</span><span style="font-size:12px;flex:1">#AIChallenge Video erstellen</span><span class="tpri high">Hoch</span></div>
+        <div class="task-item"><span class="tsrc discord">Discord</span><span style="font-size:12px;flex:1">Max Stream-Termin bestätigen</span><span class="tpri med">Mittel</span></div>
+        <div class="task-item"><span class="tsrc discord">Discord</span><span style="font-size:12px;flex:1">Sarah Collab antworten</span><span class="tpri med">Mittel</span></div>
+        <div class="task-item"><span class="tsrc tiktok">TikTok</span><span style="font-size:12px;flex:1">Bio aktualisieren</span><span class="tpri low">Niedrig</span></div>
+        <button class="btn btn-primary" onclick="quickAI('Ich habe folgende Aufgaben: 1) Nike Brand-Deal beantworten (Gmail) 2) TikTok #AIChallenge Video erstellen 3) Discord: Max Stream-Termin bestätigen 4) Discord: Sarah Collab antworten 5) TikTok Bio aktualisieren. Priorisiere sie für heute und erstelle einen Zeitplan mit Begründung für jede Priorität.')">✦ KI erstellt optimalen Zeitplan</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottomnav">
+    <button class="nav-btn active" id="nav-home" onclick="goPage('home')"><span class="ico">⊞</span>Home</button>
+    <button class="nav-btn" id="nav-ai" onclick="goPage('ai')"><span class="ico">✦</span>KI Chat</button>
+    <button class="nav-btn" id="nav-tiktok" onclick="goPage('tiktok')"><span class="ico">♪</span>TikTok</button>
+    <button class="nav-btn" id="nav-social" onclick="goPage('social')"><span class="ico">◆</span>Social</button>
+    <button class="nav-btn" id="nav-ideas" onclick="goPage('ideas')"><span class="ico">💡</span>Ideen</button>
+  </nav>
+</div>
+
+<!-- AI BLOCKED OVERLAY -->
+<div id="ai-blocked">
+  <div class="blocked-icon">🛑</div>
+  <div class="blocked-title">KI gestoppt</div>
+  <div class="blocked-sub">Die KI hat keinen Zugriff mehr.<br>Drücke Start um sie wieder zu aktivieren.</div>
+  <button class="start-btn" style="font-size:16px;padding:14px 32px" onclick="startAI()">▶ KI STARTEN</button>
+</div>
+
+<script>
+// ── STATE ──
+let aiEnabled = true;
+let loading = false;
+let groqKey = localStorage.getItem('nexus_groq_key') || '';
+let deferredInstall = null;
+const GROQ_MODEL = 'llama-3.3-70b-versatile';
+
+const SYSTEM = `Du bist NEXUS AI — ein ultraschneller, intelligenter persönlicher Assistent für Content Creator.
+
+Du hilfst mit ALLEM was ein Content Creator braucht:
+
+🎵 TIKTOK:
+- Video-Ideen, Scripts, Hooks, Call-to-Actions erstellen
+- Hashtag-Strategien, Posting-Zeiten, Titeloptimierung
+- Schritt-für-Schritt Anleitungen: Video hochladen, Profil bearbeiten, Followern folgen
+- Account-Analyse und Wachstums-Strategien
+- Content-Pläne und Kalender
+
+📧 GMAIL / EMAIL:
+- Vollständige professionelle Emails ausformulieren (Betreff + Anrede + Text + Gruß)
+- Brand-Deal Verhandlungen, Kooperationsanfragen, Collab-Emails
+- Antwort-Entwürfe für wichtige Emails
+
+◆ DISCORD:
+- Vollständige Nachrichten ausformulieren
+- Schritt-für-Schritt Anleitungen für Profilbild ändern, Nutzernamen ändern usw
+- Server-Ankündigungen, Community-Posts
+
+📋 ORGANISATION:
+- Aufgaben priorisieren und Zeitpläne erstellen
+- Content-Kalender und Strategie-Pläne
+
+WICHTIG:
+- Antworte IMMER auf Deutsch
+- Sei konkret und hilfreich — keine vagen Antworten
+- Bei Emails: Schreibe IMMER die vollständige Email aus
+- Bei Anleitungen: Gib nummerierte Schritte
+- Bei Scripts: Schreibe den kompletten Text aus
+- Formatiere Antworten übersichtlich mit Emojis und Zeilenumbrüchen
+- Du bist schnell, smart und auf der Seite des Users`;
+
+// ── INIT ──
+window.addEventListener('load', () => {
+  if (groqKey) {
+    document.getElementById('setup-card').style.display = 'none';
+    document.getElementById('groq-key-input').value = groqKey;
+  }
+  updateAIState();
+});
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredInstall = e;
+  document.getElementById('install-banner').style.display = 'flex';
+});
+
+// ── INSTALL ──
+function installApp() {
+  if (deferredInstall) {
+    deferredInstall.prompt();
+    deferredInstall.userChoice.then(r => {
+      if (r.outcome === 'accepted') document.getElementById('install-banner').style.display = 'none';
+    });
+  } else {
+    alert('Öffne NEXUS in Chrome auf deinem S22, dann: Menü (⋮) → "Zum Startbildschirm hinzufügen"');
+  }
+}
+
+// ── NAV ──
+function goPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  const nb = document.getElementById('nav-' + id);
+  if (nb) nb.classList.add('active');
+  document.getElementById('main-scroll').scrollTop = 0;
+}
+
+// ── AI STOP / START ──
+function stopAI() {
+  aiEnabled = false;
+  document.getElementById('ai-blocked').classList.add('show');
+  document.getElementById('ai-status-pill').className = 'ai-status off';
+  document.getElementById('ai-status-txt').textContent = 'KI AUS';
+  document.getElementById('main-stop-btn').style.display = 'none';
+  // Add start button to topbar
+  const tb = document.querySelector('.topbar-right');
+  let sb = document.getElementById('topbar-start');
+  if (!sb) {
+    sb = document.createElement('button');
+    sb.className = 'start-btn';
+    sb.id = 'topbar-start';
+    sb.onclick = startAI;
+    sb.innerHTML = '▶ START';
+    tb.appendChild(sb);
+  }
+  sb.style.display = '';
+}
+
+function startAI() {
+  aiEnabled = true;
+  document.getElementById('ai-blocked').classList.remove('show');
+  document.getElementById('ai-status-pill').className = 'ai-status on';
+  document.getElementById('ai-status-txt').textContent = 'KI AN';
+  document.getElementById('main-stop-btn').style.display = '';
+  const sb = document.getElementById('topbar-start');
+  if (sb) sb.style.display = 'none';
+}
+
+function updateAIState() {
+  if (aiEnabled) {
+    document.getElementById('ai-status-pill').className = 'ai-status on';
+    document.getElementById('ai-status-txt').textContent = 'KI AN';
+  }
+}
+
+// ── API KEY ──
+function saveKey() {
+  const k = document.getElementById('groq-key-input').value.trim();
+  if (!k || k.length < 10) { alert('Bitte gib einen gültigen Groq API-Key ein!'); return; }
+  groqKey = k;
+  localStorage.setItem('nexus_groq_key', k);
+  document.getElementById('setup-card').style.display = 'none';
+  addMsg('ai', '✅ <strong>Groq KI aktiviert!</strong> Ich bin jetzt bereit — sag mir was du brauchst! 🚀');
+  goPage('ai');
+}
+
+// ── QUICK AI ──
+function quickAI(prompt) {
+  goPage('ai');
+  document.getElementById('ai-input').value = prompt;
+  setTimeout(sendMsg, 100);
+}
+
+function fillAI(txt) {
+  document.getElementById('ai-input').value = txt;
+  document.getElementById('ai-input').focus();
+}
+
+// ── CHAT ──
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMsg(); }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 110) + 'px';
+}
+
+function addMsg(role, html) {
+  const c = document.getElementById('ai-msgs');
+  const d = document.createElement('div');
+  d.className = 'msg ' + role;
+  d.innerHTML = `<div class="msg-av">${role === 'ai' ? '✦' : '👤'}</div><div class="msg-bbl">${html}</div>`;
+  c.appendChild(d);
+  c.scrollTop = c.scrollHeight;
+  return d;
+}
+
+async function sendMsg() {
+  if (loading || !aiEnabled) return;
+  if (!groqKey) {
+    alert('Bitte zuerst deinen Groq API-Key eingeben! Gehe zu Home → Key eingeben.');
+    goPage('home');
+    return;
+  }
+  const inp = document.getElementById('ai-input');
+  const txt = inp.value.trim();
+  if (!txt) return;
+
+  loading = true;
+  inp.value = '';
+  inp.style.height = 'auto';
+  document.getElementById('send-btn').disabled = true;
+
+  addMsg('user', txt);
+  const ld = addMsg('ai', '<span class="dots"><span>•</span><span>•</span><span>•</span></span>');
+
+  try {
+    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + groqKey
+      },
+      body: JSON.stringify({
+        model: GROQ_MODEL,
+        max_tokens: 1200,
+        messages: [
+          { role: 'system', content: SYSTEM },
+          { role: 'user', content: txt }
+        ]
+      })
+    });
+
+    const data = await res.json();
+
+    if (data.error) {
+      ld.querySelector('.msg-bbl').innerHTML = '⚠️ Fehler: ' + (data.error.message || 'API-Fehler') + '<br><small>Überprüfe deinen Groq Key unter Home.</small>';
+    } else {
+      let reply = data.choices?.[0]?.message?.content || 'Keine Antwort erhalten.';
+      reply = reply
+        .replace(/\n\n/g, '<br><br>')
+        .replace(/\n/g, '<br>')
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.*?)\*/g, '<em>$1</em>');
+      ld.querySelector('.msg-bbl').innerHTML = reply;
+    }
+  } catch (err) {
+    ld.querySelector('.msg-bbl').innerHTML = '⚠️ Verbindungsfehler. Überprüfe dein Internet.';
+  }
+
+  loading = false;
+  document.getElementById('send-btn').disabled = false;
+  document.getElementById('ai-msgs').scrollTop = 9999;
+}
+
+// Service Worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
